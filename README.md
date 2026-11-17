@@ -39,8 +39,61 @@ Enterprise Integration Architect & AI Product Owner | Kubernetes | Docker | Linu
 | **CI/CD** | GitHub Actions: lint, test, build, push to GHCR, deploy dry-run |
 | **Chaos Engineering** | Python chaos-monkey + LitmusChaos pod-delete experiments |
 | **Load Testing** | Locust-based synthetic traffic generation |
+| **AI Incident Investigation** | AI-assisted root cause analysis with human-in-the-loop safety controls |
 
 ---
+
+## 🔍 AI-Assisted Incident Investigation Workflow
+
+A new capability that demonstrates **AI + SRE with human-in-the-loop safety controls**. When the observability platform detects an SLO deviation, the AI agent:
+
+1. **Detects** — Creates an incident from SLO breach (latency/error rate)
+2. **Investigates** — Collects metrics (Prometheus), logs (Loki), traces (Tempo)
+3. **Correlates** — Checks dependencies (DB, downstream APIs, CPU/memory)
+4. **RCA** — Produces probable root cause with evidence + confidence level
+5. **Remediates** — SAFE actions auto-execute; RISKY actions require human approval
+6. **Verifies** — Confirms service health against original SLO
+7. **Records** — Full audit timeline preserved for post-mortem
+
+### Safety Principles
+
+| Principle | Implementation |
+|-----------|---------------|
+| **Human-in-the-loop** | RISKY actions (rollback, circuit breaker) require explicit human approval |
+| **No uncontrolled changes** | AI cannot execute RISKY actions autonomously |
+| **Full audit trail** | Every action, approval, verification logged with timestamps |
+| **SLO verification** | Post-remediation health check against original SLO |
+| **Approval expiry** | Pending approvals expire after 4 hours |
+
+### API Endpoints
+
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/incidents/detect` | POST | Create incident from SLO deviation |
+| `/incidents/{id}/investigate` | POST | AI investigation: metrics, logs, traces, RCA |
+| `/incidents/{id}/execute-safe` | POST | Auto-execute SAFE remediation actions |
+| `/incidents/{id}/approve` | POST | Human approval for RISKY action |
+| `/incidents/{id}/reject` | POST | Human rejection for RISKY action |
+| `/incidents/{id}/verify` | POST | Verify remediation against SLO |
+| `/incidents` | GET | List all incidents |
+| `/incidents/{id}/timeline` | GET | Full audit timeline |
+| `/approvals/pending` | GET | Pending human approvals |
+
+### Demo Script
+
+```bash
+# Start the backend
+cd backend
+uvicorn main:app --reload --port 8000
+
+# Run the demo (in another terminal)
+python scripts/demo-incident-workflow.py
+```
+
+The demo walks through the full flow: SLO detection → AI investigation → SAFE auto-execution → Human approval for RISKY → SLO verification → Incident closure.
+
+---
+
 
 ## 🏗️ Architecture
 
@@ -332,6 +385,13 @@ retailops-platform/
 ├── kind-config.yaml                   # Local kind cluster config
 ├── scripts/deploy-all.sh              # One-command deploy script
 │
+├── backend/                           # FastAPI API gateway
+│   ├── __init__.py
+│   ├── incident_models.py       # Pydantic schemas for incident investigation
+│   ├── incident_store.py        # In-memory incident storage + timeline
+│   ├── incident_agent.py        # AI investigation agent + safety controls
+│   └── main.py                  # FastAPI API (fallout + incident investigation)
+│
 ├── services/                          # Python microservice source code
 │   ├── order-service/
 │   │   ├── app/main.py                # Order CRUD + Prometheus metrics
@@ -391,8 +451,12 @@ retailops-platform/
 │
 └── docs/
     ├── architecture.mmd               # Mermaid architecture diagram
+    ├── ci-cd-workflow.mmd             # CI/CD pipeline diagram
+    ├── system-workflow.mmd            # System architecture & request flow
+    ├── auto-reflow-workflow.mmd       # 3-agent auto-reflow pipeline
     └── runbooks/
-        └── pod-crashloop.md           # SRE runbook
+        ├── pod-crashloop.md           # SRE runbook
+        └── incident-runbook.md        # AI incident investigation runbook
 ```
 
 ---
